@@ -15,12 +15,13 @@ const T = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const AZIMUTH = THREE.MathUtils.degToRad(8);
 
 const OVERVIEW = {
-  elevation: THREE.MathUtils.degToRad(27),
-  /** World units that must stay visible at the target. */
+  /** Steeper on portrait screens so the village fills more of the tall frame. */
+  elevation: { landscape: THREE.MathUtils.degToRad(27), portrait: THREE.MathUtils.degToRad(42) },
+  /** World units that must stay visible at the target (portrait: every building). */
   landscape: { width: 40, height: 25 },
-  portrait: { width: 21, height: 30 },
+  portrait: { width: 32, height: 30 },
   /** Vertical lens shift (fraction of viewport, negative = scene lower). */
-  shift: { landscape: -0.12, portrait: -0.04 },
+  shift: { landscape: -0.12, portrait: -0.1 },
 };
 
 const FOCUS = {
@@ -70,7 +71,7 @@ export function CameraRig({ parallax = 0.6 }: { parallax?: number }) {
       const target = new THREE.Vector3(...WORLD_TARGET);
       return {
         target,
-        position: orbit(target, overviewDistance, OVERVIEW.elevation),
+        position: orbit(target, overviewDistance, aspect < 1 ? OVERVIEW.elevation.portrait : OVERVIEW.elevation.landscape),
         shift: new THREE.Vector2(0, aspect < 1 ? OVERVIEW.shift.portrait : OVERVIEW.shift.landscape),
         parallax: 1,
       };
@@ -87,13 +88,14 @@ export function CameraRig({ parallax = 0.6 }: { parallax?: number }) {
       distance = fitDistance(FOCUS.width, FOCUS.height, visibleAspect);
       shift.x = covered / 2 / size.width;
     } else {
-      // bottom sheet: frame the building in the strip above it
-      const visibleH = Math.max(1 - PANEL.sheetFraction - PANEL.navHeight / size.height, 0.25);
+      // bottom sheet: frame the building in the strip between the top bar and the sheet
+      const top = PANEL.mobileTopInset / size.height;
+      const visibleH = Math.max(1 - PANEL.sheetFraction - PANEL.navHeight / size.height - top, 0.2);
       distance = Math.max(
         FOCUS.mobileHeight / 2 / (T * visibleH),
         FOCUS.mobileWidth / 2 / (T * aspect),
       );
-      shift.y = 0.5 - visibleH / 2;
+      shift.y = 0.5 - (top + visibleH / 2);
     }
     return { target, position: orbit(target, distance, FOCUS.elevation), shift, parallax: 0.15 };
   }, [active, overviewDistance, size.width, size.height]);

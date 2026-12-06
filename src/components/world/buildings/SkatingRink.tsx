@@ -29,7 +29,7 @@ function Skater() {
     g.rotation.z = Math.sin(clock.elapsedTime * 2) * 0.05;
   });
   return (
-    <group ref={ref}>
+    <group ref={ref} userData={{ dynamic: true }}>
       <Cone r={0.13} h={0.32} seg={6} position={[0, 0.24, 0]} color="#d98fa5" />
       <Cyl rt={0.06} rb={0.08} h={0.22} seg={6} position={[0, 0.48, 0]} color="#e9a8b8" />
       <Ball r={0.07} ws={6} hs={5} position={[0, 0.66, 0]} color="#f1d2bd" />

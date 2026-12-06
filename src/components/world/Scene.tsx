@@ -1,8 +1,9 @@
 "use client";
 
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useRef, useState } from "react";
+import { quality } from "@/lib/quality";
 import { useWorld } from "@/lib/store";
 import * as THREE from "three";
 import { SPRING } from "@/lib/world/palette";
@@ -16,8 +17,19 @@ import { SeasonParticles } from "./seasons/SeasonParticles";
 import { SeasonalMaterials } from "./seasons/seasonalMaterials";
 import { World } from "./World";
 
+/** Tells the interface the world is on screen (after a few rendered frames, once shaders have compiled). */
+function ReadySignal() {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (frames.current > 3) return;
+    if (++frames.current > 3) useWorld.getState().setReady();
+  });
+  return null;
+}
+
 export default function Scene() {
-  const [dpr, setDpr] = useState(1.75);
+  const q = quality();
+  const [dpr, setDpr] = useState(q.dpr);
   const select = useWorld((s) => s.select);
   return (
     <Canvas
@@ -29,11 +41,19 @@ export default function Scene() {
       onPointerMissed={() => {
         if (useWorld.getState().active) select(null);
       }}
-      onCreated={({ gl }) => {
+      onCreated={({ gl, scene }) => {
         gl.toneMappingExposure = 1.0;
+        // dev-only handle for automated checks (draw calls, triangles)
+        if (process.env.NODE_ENV === "development") Object.assign(window, { __three: { gl, scene } });
       }}
     >
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.75)} />
+      <PerformanceMonitor
+        onDecline={() => {
+          setDpr(1);
+          q.particles = Math.min(q.particles, 0.5);
+        }}
+        onIncline={() => setDpr(q.dpr)}
+      />
       <AdaptiveDpr pixelated={false} />
       <color attach="background" args={[SPRING.sky]} />
       <fog attach="fog" args={[SPRING.fog, 45, 110]} />
@@ -47,6 +67,7 @@ export default function Scene() {
       <SeasonParticles />
       <NightScenery />
       <LabelProjector />
+      <ReadySignal />
     </Canvas>
   );
 }

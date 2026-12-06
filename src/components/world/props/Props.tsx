@@ -141,7 +141,7 @@ export function Boat({ position, rotation = 0 }: Placed) {
     ref.current.rotation.z = Math.sin(t * 0.9) * 0.04 * amp;
   });
   return (
-    <group ref={ref} position={position} rotation={[0, rotation, 0]}>
+    <group ref={ref} position={position} rotation={[0, rotation, 0]} userData={{ dynamic: true }}>
       <Ball r={0.5} ws={8} hs={4} scale={[1.6, 0.55, 0.75]} rotation={[Math.PI, 0, 0]} half color="#d88a73" />
       <Cyl rt={0.81} h={0.04} seg={8} scale={[1, 1, 0.47]} position={[0, 0.01, 0]} color={ARCH.white} rotation={[0, 0, 0]} />
       <Box size={[0.12, 0.05, 0.62]} position={[0.15, 0.02, 0]} color={ARCH.wood} />

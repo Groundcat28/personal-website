@@ -19,12 +19,18 @@ interface WorldState {
   setSeason: (season: Season) => void;
   night: boolean;
   setNight: (night: boolean) => void;
+  /** Contact card in the footer. */
+  contactOpen: boolean;
+  setContactOpen: (open: boolean) => void;
+  /** True once the 3D scene has rendered its first frame. */
+  ready: boolean;
+  setReady: () => void;
 }
 
 export const useWorld = create<WorldState>((set, get) => ({
   active: null,
   hovered: null,
-  select: (id) => set({ active: id, hovered: null }),
+  select: (id) => set({ active: id, hovered: null, contactOpen: false }),
   setHovered: (id) => set({ hovered: id }),
   unhover: (id) => {
     if (get().hovered === id) set({ hovered: null });
@@ -33,4 +39,8 @@ export const useWorld = create<WorldState>((set, get) => ({
   setSeason: (season) => set({ season }),
   night: false,
   setNight: (night) => set({ night }),
+  contactOpen: false,
+  setContactOpen: (contactOpen) => set({ contactOpen }),
+  ready: false,
+  setReady: () => set({ ready: true }),
 }));

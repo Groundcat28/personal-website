@@ -54,7 +54,11 @@ export function useEscapeToClose() {
   const select = useWorld((s) => s.select);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && useWorld.getState().active) select(null);
+      if (e.key !== "Escape") return;
+      const { contactOpen, setContactOpen, active } = useWorld.getState();
+      // close the innermost layer first: contact card, then the location panel
+      if (contactOpen) setContactOpen(false);
+      else if (active) select(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

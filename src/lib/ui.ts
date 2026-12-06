@@ -9,8 +9,10 @@ export const PANEL = {
   sideMargin: 20,
   /** Bottom sheet height as a fraction of the viewport. */
   sheetFraction: 0.56,
-  /** Height reserved for the bottom navigation bar (px). */
-  navHeight: 72,
+  /** Height reserved for the footer bar (px). */
+  navHeight: 78,
+  /** Mobile: height of the title/toggle row kept clear above a focused building (px). */
+  mobileTopInset: 64,
 } as const;
 
 export const isSidePanel = (viewportWidth: number) => viewportWidth >= PANEL.sideBreakpoint;

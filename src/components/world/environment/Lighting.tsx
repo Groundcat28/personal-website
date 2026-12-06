@@ -1,6 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { quality } from "@/lib/quality";
 import { SEASON_PALETTES, type SeasonPalette } from "@/lib/world/seasons";
 import { nightLive } from "../night/director";
 import { useSeasonBlend } from "../seasons/director";
@@ -142,7 +143,7 @@ export function Lighting() {
         intensity={INITIAL.sun}
         color={INITIAL.sunColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[quality().shadowMapSize, quality().shadowMapSize]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-camera-left={-28}

@@ -6,6 +6,7 @@ import { useWorld } from "@/lib/store";
 import { PANEL } from "@/lib/ui";
 import { SEASONS, type Season } from "@/lib/world/seasons";
 import { useMediaQuery } from "./hooks";
+import { CAPS, CONTROL_H, FOCUS, GLASS, SLIDE } from "./styles";
 
 const icon = (p: SVGProps<SVGSVGElement>) => ({
   width: 16,
@@ -65,6 +66,10 @@ export function SeasonSelector() {
   const setSeason = useWorld((s) => s.setSeason);
   const active = useWorld((s) => s.active);
   const side = useMediaQuery(`(min-width: ${PANEL.sideBreakpoint}px)`);
+  const roomy = useMediaQuery("(min-width: 1100px)");
+  // names are shown when there's room beside the title; otherwise icons only
+  // (with the names kept for screen readers and as tooltips)
+  const showLabels = roomy && !(active && side);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKey = (e: KeyboardEvent) => {
@@ -82,14 +87,19 @@ export function SeasonSelector() {
 
   return (
     <div
-      className="pointer-events-none fixed top-3 z-40 -translate-x-1/2 transition-[left] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:top-5"
+      // phones: second row under the title; tablets & up: top centre
+      className={[
+        `pointer-events-none fixed top-[68px] z-40 -translate-x-1/2 transition-[left,opacity] ${SLIDE} md:top-5`,
+        // phones: step out of the way while the bottom sheet is open (more room for the building)
+        active && !side ? "invisible opacity-0" : "opacity-100",
+      ].join(" ")}
       style={{ left }}
     >
       <div
         role="radiogroup"
         aria-label="Season"
         onKeyDown={onKey}
-        className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-white/70 bg-[#fbf8f1]/75 p-1 shadow-[0_10px_40px_-14px_rgba(43,53,48,0.35)] backdrop-blur-xl"
+        className={`pointer-events-auto flex items-center gap-0.5 rounded-full p-1 ${CONTROL_H} ${GLASS}`}
       >
         {SEASONS.map((s, i) => {
           const checked = s.id === season;
@@ -105,8 +115,10 @@ export function SeasonSelector() {
               aria-checked={checked}
               tabIndex={checked ? 0 : -1}
               onClick={() => setSeason(s.id)}
+              title={showLabels ? undefined : s.label}
               className={[
-                "group relative flex h-9 items-center gap-1.5 rounded-full px-3 outline-none focus-visible:ring-2 focus-visible:ring-[#7fa595]/70 text-[10.5px] font-medium uppercase tracking-[0.18em] transition-colors duration-300 sm:h-10 sm:px-4 sm:text-[11px]",
+                `group relative flex h-full items-center gap-1.5 rounded-full transition-[color,padding] duration-300 ${CAPS} ${FOCUS}`,
+                showLabels ? "px-4" : "px-3 sm:px-3.5",
                 checked ? "text-white" : "text-[#5c6660] hover:text-[#2b3530]",
               ].join(" ")}
             >
@@ -119,8 +131,7 @@ export function SeasonSelector() {
               )}
               <span className="relative flex items-center gap-1.5">
                 <Icon className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
-                <span className="hidden min-[420px]:inline">{s.label}</span>
-                <span className="sr-only min-[420px]:hidden">{s.label}</span>
+                <span className={showLabels ? "" : "sr-only"}>{s.label}</span>
               </span>
             </button>
           );

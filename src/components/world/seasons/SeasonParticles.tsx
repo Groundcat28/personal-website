@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { quality } from "@/lib/quality";
 import { mulberry32 } from "@/lib/world/noise";
 import { nightLive } from "../night/director";
 import { useSeasonBlend } from "./director";
@@ -153,7 +154,7 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
     const dt = Math.min(delta, 0.05);
     const t = clock.elapsedTime;
     const { pos, speed, phase, size, rand } = sim;
-    const active = Math.max(1, Math.round(spec.count * Math.min(1, w * 1.2)));
+    const active = Math.max(1, Math.round(spec.count * quality().particles * Math.min(1, w * 1.2)));
     mesh.count = active;
     for (let i = 0; i < active; i++) {
       const k = i * 3;

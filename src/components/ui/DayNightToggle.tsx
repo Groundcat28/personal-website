@@ -5,6 +5,7 @@ import type { SVGProps } from "react";
 import { useWorld } from "@/lib/store";
 import { PANEL } from "@/lib/ui";
 import { useMediaQuery } from "./hooks";
+import { CONTROL_H, FOCUS, SLIDE } from "./styles";
 
 const base = (p: SVGProps<SVGSVGElement>) => ({
   width: 16,
@@ -49,7 +50,7 @@ export function DayNightToggle() {
 
   return (
     <div
-      className="fixed right-3 top-3 z-40 transition-[right] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:right-5 sm:top-5"
+      className={`fixed right-3 top-3 z-40 transition-[right] ${SLIDE} sm:right-5 sm:top-5`}
       style={right ? { right } : undefined}
     >
       <button
@@ -60,8 +61,8 @@ export function DayNightToggle() {
         title={night ? "Switch to day" : "Switch to night"}
         onClick={() => setNight(!night)}
         className={[
-          "group relative flex h-9 w-[76px] items-center rounded-full border p-1 shadow-[0_10px_40px_-14px_rgba(43,53,48,0.35)] backdrop-blur-xl transition-colors duration-700 outline-none focus-visible:ring-2 focus-visible:ring-[#7fa595]/70 sm:h-10 sm:w-[84px]",
-          night ? "border-white/15 bg-[#1d2944]/80" : "border-white/70 bg-[#fbf8f1]/75",
+          `group relative flex w-[86px] items-center rounded-full border p-1 shadow-[0_10px_40px_-14px_rgba(43,53,48,0.35)] backdrop-blur-xl transition-colors duration-700 sm:w-[94px] ${CONTROL_H} ${FOCUS}`,
+          night ? "border-white/15 bg-[#1d2944]/82 hover:bg-[#243152]/90" : "border-white/70 bg-[#fbf8f1]/78 hover:bg-[#fbf8f1]/92",
         ].join(" ")}
       >
         {/* tiny stars on the night track */}
@@ -71,14 +72,14 @@ export function DayNightToggle() {
           <span className="absolute left-[42%] top-[38%] h-0.5 w-0.5 rounded-full bg-white/70" />
         </span>
 
-        <span className="relative z-10 flex w-full justify-between px-[7px] sm:px-[9px]">
-          <Sun className={`transition-colors duration-500 ${night ? "text-white/45" : "text-white"}`} />
-          <Moon className={`transition-colors duration-500 ${night ? "text-[#1d2944]" : "text-[#5c6660] group-hover:text-[#2b3530]"}`} />
+        <span className="relative z-10 flex w-full justify-between px-[10px] sm:px-3">
+          <Sun className={`transition-[color,transform] duration-500 ${night ? "text-white/50 group-hover:rotate-45 group-hover:text-white/80" : "text-white"}`} />
+          <Moon className={`transition-[color,transform] duration-500 ${night ? "text-[#1d2944]" : "text-[#5c6660] group-hover:-rotate-12 group-hover:text-[#2b3530]"}`} />
         </span>
 
         <motion.span
           aria-hidden
-          className={`absolute top-1 h-7 w-7 rounded-full shadow-md sm:h-8 sm:w-8 ${night ? "bg-[#f3eedc]" : "bg-[#2b3530]"}`}
+          className={`absolute top-1 h-9 w-9 rounded-full shadow-md transition-colors duration-500 sm:h-10 sm:w-10 ${night ? "bg-[#f3eedc] shadow-[0_0_18px_rgba(243,238,220,0.45)]" : "bg-[#2b3530]"}`}
           initial={false}
           animate={{ left: night ? "calc(100% - 4px)" : "4px", x: night ? "-100%" : "0%" }}
           transition={{ type: "spring", stiffness: 420, damping: 34 }}

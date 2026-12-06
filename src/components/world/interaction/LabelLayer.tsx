@@ -42,15 +42,18 @@ export function LabelLayer() {
                 highlighted && !hidden ? "-translate-y-1.5" : "",
               ].join(" ")}
             >
+              {/* the pill may slide sideways (--dx) to stay on screen; the stem stretches (--stem) to avoid neighbours */}
               <span
+                data-pill
+                style={{ transform: "translateX(var(--dx, 0px))" }}
                 className={[
-                  "rounded-full px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white shadow-lg backdrop-blur-md transition-colors duration-300 sm:text-[11px]",
+                  "rounded-full px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.2em] text-white shadow-[0_6px_20px_-6px_rgba(15,22,20,0.45)] backdrop-blur-md transition-colors duration-300 sm:px-3.5 sm:py-1.5 sm:text-[11px] sm:tracking-[0.22em]",
                   highlighted ? "bg-[#2b3530]/90" : "bg-[#2b3530]/60 group-hover:bg-[#2b3530]/85",
                 ].join(" ")}
               >
                 {loc.label}
               </span>
-              <span className="h-3 w-px bg-white/70" />
+              <span className="w-px bg-white/70" style={{ height: "var(--stem, 12px)" }} />
               <span className={`h-1.5 w-1.5 rounded-full bg-white shadow transition-transform duration-300 ${highlighted ? "scale-150" : ""}`} />
             </button>
           </div>

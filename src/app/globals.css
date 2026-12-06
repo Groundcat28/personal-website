@@ -11,6 +11,8 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-cormorant), Georgia, serif;
+  /* footer side buttons show their names from here up */
+  --breakpoint-wide: 73.75rem;
 }
 
 html,
@@ -31,4 +33,11 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* soft edges on the location bar while it scrolls sideways (narrow screens) */
+@media (max-width: 1023px) {
+  .nav-fade {
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  }
 }

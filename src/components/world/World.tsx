@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BRIDGE, LOCATIONS, PLAZA, type LocationId } from "@/lib/world/layout";
 import { terrainHeight, WATER_LEVEL } from "@/lib/world/terrain";
 import { ModelSlot } from "./core/ModelSlot";
+import { LocationNode } from "./interaction/LocationNode";
 import { Gallery } from "./buildings/Gallery";
 import { Garden } from "./buildings/Garden";
 import { Greenhouse } from "./buildings/Greenhouse";
@@ -61,14 +62,9 @@ export function World() {
 
       <group name="locations">
         {LOCATIONS.map((loc) => (
-          <group
-            key={loc.id}
-            name={loc.id}
-            position={at(loc.position[0], loc.position[1], -0.02)}
-            rotation={[0, loc.rotation, 0]}
-          >
+          <LocationNode key={loc.id} loc={loc}>
             <ModelSlot url={loc.modelUrl} fallback={STRUCTURES[loc.id]()} />
-          </group>
+          </LocationNode>
         ))}
       </group>
 

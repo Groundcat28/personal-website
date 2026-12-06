@@ -1,77 +1,138 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo } from "react";
+import { easing } from "maath";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useWorld } from "@/lib/store";
+import { isSidePanel, PANEL } from "@/lib/ui";
+import { getLocation } from "@/lib/world/layout";
+import { terrainHeight } from "@/lib/world/terrain";
 
 /** The point the overview camera looks at. */
 export const WORLD_TARGET: [number, number, number] = [-1.6, 0, -1.5];
 
 const FOV = 30;
-const ELEVATION = THREE.MathUtils.degToRad(27);
+const T = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const AZIMUTH = THREE.MathUtils.degToRad(8);
 
-/** How much of the world must stay visible (world units at the target). */
-const FRAME = {
+const OVERVIEW = {
+  elevation: THREE.MathUtils.degToRad(27),
+  /** World units that must stay visible at the target. */
   landscape: { width: 40, height: 25 },
   portrait: { width: 21, height: 30 },
+  /** Vertical lens shift (fraction of viewport, negative = scene lower). */
+  shift: { landscape: -0.12, portrait: -0.04 },
 };
 
-/** Fraction of the viewport height the scene is shifted down by. */
-const LENS_SHIFT = { landscape: 0.12, portrait: 0.04 };
+const FOCUS = {
+  elevation: THREE.MathUtils.degToRad(30),
+  /** World units around the building that must stay visible in the uncovered area. */
+  width: 17,
+  height: 11,
+  mobileWidth: 10,
+  mobileHeight: 8,
+  lift: 1.1,
+};
+
+/** Smoothing time for camera moves (critically damped, ~seconds). */
+const SMOOTH = 0.55;
+
+const fitDistance = (width: number, height: number, aspect: number) =>
+  Math.max(height / 2 / T, width / 2 / (T * aspect));
+
+function orbit(target: THREE.Vector3, distance: number, elevation: number) {
+  const horizontal = Math.cos(elevation) * distance;
+  return new THREE.Vector3(
+    target.x + Math.sin(AZIMUTH) * horizontal,
+    target.y + Math.sin(elevation) * distance,
+    target.z + Math.cos(AZIMUTH) * horizontal,
+  );
+}
 
 /**
- * Fixed, composed overview camera. Distance is derived from the viewport so
- * the whole village stays framed on any screen; a very small pointer
- * parallax adds life without moving the composition.
+ * Overview camera + smooth focus transitions. When a location is active the
+ * camera glides toward it and uses a lens shift so the building sits in the
+ * area the content panel leaves uncovered (left on desktop, top on mobile).
  */
 export function CameraRig({ parallax = 0.6 }: { parallax?: number }) {
   const get = useThree((s) => s.get);
   const size = useThree((s) => s.size);
+  const active = useWorld((s) => s.active);
 
-  const distance = useMemo(() => {
+  const overviewDistance = useMemo(() => {
     const aspect = size.width / Math.max(size.height, 1);
-    const frame = aspect < 1 ? FRAME.portrait : FRAME.landscape;
-    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    return Math.max(frame.height / 2 / t, frame.width / 2 / (t * aspect));
+    const frame = aspect < 1 ? OVERVIEW.portrait : OVERVIEW.landscape;
+    return fitDistance(frame.width, frame.height, aspect);
   }, [size.width, size.height]);
 
-  const basePos = useMemo(() => {
-    const horizontal = Math.cos(ELEVATION) * distance;
-    return new THREE.Vector3(
-      WORLD_TARGET[0] + Math.sin(AZIMUTH) * horizontal,
-      WORLD_TARGET[1] + Math.sin(ELEVATION) * distance,
-      WORLD_TARGET[2] + Math.cos(AZIMUTH) * horizontal,
-    );
-  }, [distance]);
+  const goal = useMemo(() => {
+    const aspect = size.width / Math.max(size.height, 1);
+    if (!active) {
+      const target = new THREE.Vector3(...WORLD_TARGET);
+      return {
+        target,
+        position: orbit(target, overviewDistance, OVERVIEW.elevation),
+        shift: new THREE.Vector2(0, aspect < 1 ? OVERVIEW.shift.portrait : OVERVIEW.shift.landscape),
+        parallax: 1,
+      };
+    }
+    const loc = getLocation(active);
+    const [x, z] = loc.position;
+    const target = new THREE.Vector3(x, terrainHeight(x, z) + FOCUS.lift, z);
+    const shift = new THREE.Vector2();
+    let distance: number;
+    if (isSidePanel(size.width)) {
+      // panel docked right: frame the building in the remaining left area
+      const covered = PANEL.sideWidth(size.width) + PANEL.sideMargin;
+      const visibleAspect = Math.max((size.width - covered) / size.height, 0.5);
+      distance = fitDistance(FOCUS.width, FOCUS.height, visibleAspect);
+      shift.x = covered / 2 / size.width;
+    } else {
+      // bottom sheet: frame the building in the strip above it
+      const visibleH = Math.max(1 - PANEL.sheetFraction - PANEL.navHeight / size.height, 0.25);
+      distance = Math.max(
+        FOCUS.mobileHeight / 2 / (T * visibleH),
+        FOCUS.mobileWidth / 2 / (T * aspect),
+      );
+      shift.y = 0.5 - visibleH / 2;
+    }
+    return { target, position: orbit(target, distance, FOCUS.elevation), shift, parallax: 0.15 };
+  }, [active, overviewDistance, size.width, size.height]);
 
-  const target = useMemo(() => new THREE.Vector3(...WORLD_TARGET), []);
+  const state = useRef({ target: new THREE.Vector3(...WORLD_TARGET), shift: new THREE.Vector2(), ready: false });
+  const desired = useMemo(() => new THREE.Vector3(), []);
 
+  // static camera parameters; jump straight to the first pose on mount
   useLayoutEffect(() => {
     const { camera: cam, scene } = get();
     const camera = cam as THREE.PerspectiveCamera;
     camera.fov = FOV;
     camera.near = 1;
-    camera.far = distance * 4;
-    camera.position.copy(basePos);
-    camera.lookAt(target);
-    // vertical lens shift: the village sits low in the frame, hills + sky above
-    const shift = size.width < size.height ? LENS_SHIFT.portrait : LENS_SHIFT.landscape;
-    camera.setViewOffset(size.width, size.height, 0, -size.height * shift, size.width, size.height);
-    camera.updateProjectionMatrix();
+    camera.far = overviewDistance * 4;
     if (scene.fog instanceof THREE.Fog) {
-      scene.fog.near = distance * 0.95;
-      scene.fog.far = distance * 2.3;
+      scene.fog.near = overviewDistance * 0.95;
+      scene.fog.far = overviewDistance * 2.3;
     }
-  }, [get, basePos, target, distance, size.width, size.height]);
+    const s = state.current;
+    if (!s.ready) {
+      camera.position.copy(goal.position);
+      s.target.copy(goal.target);
+      s.shift.copy(goal.shift);
+      s.ready = true;
+    }
+    camera.updateProjectionMatrix();
+  }, [get, overviewDistance, goal]);
 
-  const goal = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ pointer, camera }, delta) => {
-    goal.set(
-      basePos.x + pointer.x * parallax,
-      basePos.y + pointer.y * parallax * 0.5,
-      basePos.z,
-    );
-    camera.position.lerp(goal, 1 - Math.exp(-delta * 2));
-    camera.lookAt(target);
+  useFrame(({ pointer, camera, size: sz }, dt) => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const s = state.current;
+    const p = parallax * goal.parallax;
+    desired.set(goal.position.x + pointer.x * p, goal.position.y + pointer.y * p * 0.5, goal.position.z);
+    easing.damp3(cam.position, desired, SMOOTH, dt);
+    easing.damp3(s.target, goal.target, SMOOTH, dt);
+    easing.damp2(s.shift, goal.shift, SMOOTH, dt);
+    cam.lookAt(s.target);
+    cam.setViewOffset(sz.width, sz.height, s.shift.x * sz.width, s.shift.y * sz.height, sz.width, sz.height);
+    cam.updateProjectionMatrix();
   });
 
   return null;

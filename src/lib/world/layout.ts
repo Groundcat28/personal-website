@@ -28,6 +28,13 @@ export interface WorldLocation {
   rotation: number;
   /** Radius of flattened ground around the structure. */
   padRadius: number;
+  /** Height of the floating label above the ground. */
+  labelHeight: number;
+  /**
+   * Invisible click/hover volume (cylinder). `offset` is in the building's
+   * local space; `scale` stretches it into an ellipse (x, z).
+   */
+  hit: { radius: number; height: number; offset?: Vec2; scale?: Vec2 };
   /**
    * Optional Blender GLB that replaces the procedural model,
    * e.g. "/models/greenhouse.glb". Leave undefined to use the procedural one.
@@ -36,12 +43,36 @@ export interface WorldLocation {
 }
 
 export const LOCATIONS: WorldLocation[] = [
-  { id: "origins", label: "Origins", structure: "Greenhouse", position: [0, -1], rotation: 0, padRadius: 3.8 },
-  { id: "lab", label: "The Lab", structure: "Research building", position: [-6.5, -8], rotation: 0.35, padRadius: 3.4 },
-  { id: "workshop", label: "The Workshop", structure: "Workshop", position: [9, -6], rotation: -0.45, padRadius: 3.4 },
-  { id: "rink", label: "The Rink", structure: "Skating rink", position: [10, 5], rotation: -0.25, padRadius: 4 },
-  { id: "library", label: "The Library", structure: "Reading pavilion", position: [-14.5, 2.5], rotation: 0.9, padRadius: 2.8 },
-  { id: "gallery", label: "The Gallery", structure: "Gallery pavilion", position: [1.5, -11.5], rotation: 0, padRadius: 3.2 },
+  {
+    id: "origins", label: "Origins", structure: "Greenhouse",
+    position: [0, -1], rotation: 0, padRadius: 3.8,
+    labelHeight: 4.2, hit: { radius: 2.9, height: 4.8 },
+  },
+  {
+    id: "lab", label: "The Lab", structure: "Research building",
+    position: [-6.5, -8], rotation: 0.35, padRadius: 3.4,
+    labelHeight: 4.6, hit: { radius: 2.9, height: 4.2, offset: [0.6, 0] },
+  },
+  {
+    id: "workshop", label: "The Workshop", structure: "Workshop",
+    position: [9, -6], rotation: -0.45, padRadius: 3.4,
+    labelHeight: 4.4, hit: { radius: 2.7, height: 3.8 },
+  },
+  {
+    id: "rink", label: "The Rink", structure: "Skating rink",
+    position: [10, 5], rotation: -0.25, padRadius: 4,
+    labelHeight: 2.9, hit: { radius: 1, height: 1.6, offset: [0, -0.4], scale: [3.5, 2.9] },
+  },
+  {
+    id: "library", label: "The Library", structure: "Reading pavilion",
+    position: [-14.5, 2.5], rotation: 0.9, padRadius: 2.8,
+    labelHeight: 4.8, hit: { radius: 2.3, height: 4.4 },
+  },
+  {
+    id: "gallery", label: "The Gallery", structure: "Gallery pavilion",
+    position: [1.5, -11.5], rotation: 0, padRadius: 3.2,
+    labelHeight: 3.9, hit: { radius: 2.3, height: 3.6, offset: [0, 0.5] },
+  },
 ];
 
 export const getLocation = (id: LocationId) =>

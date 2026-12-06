@@ -2,12 +2,13 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mulberry32 } from "@/lib/world/noise";
+import { nightLive } from "../night/director";
 import { useSeasonBlend } from "./director";
 
 /** Particle volume over the village (world units). */
 const VOL = { minX: -24, maxX: 20, minZ: -20, maxZ: 15, top: 13 };
 
-type Kind = "petals" | "pollen" | "leaves" | "snow";
+type Kind = "petals" | "pollen" | "leaves" | "snow" | "fireflies";
 
 interface Spec {
   count: number;
@@ -21,6 +22,12 @@ interface Spec {
   scale: [number, number];
   /** Pollen hovers instead of falling. */
   hover?: boolean;
+  /** Max hover height. */
+  ceiling?: number;
+  /** Only visible by day / by night. */
+  time?: "day" | "night";
+  /** Fireflies blink. */
+  blink?: boolean;
 }
 
 const kite = (w: number, h: number) => {
@@ -58,6 +65,28 @@ const SPECS: Record<Kind, Spec> = {
     tumble: 0,
     scale: [0.7, 1.4],
     hover: true,
+    time: "day",
+  },
+  fireflies: {
+    count: 140,
+    geometry: new THREE.IcosahedronGeometry(0.06, 0),
+    material: new THREE.MeshBasicMaterial({
+      color: "#f6ffb0",
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+    fall: [0, 0],
+    drift: 0.5,
+    wind: 0,
+    tumble: 0,
+    scale: [0.9, 1.6],
+    hover: true,
+    ceiling: 2.2,
+    time: "night",
+    blink: true,
   },
   leaves: {
     count: 300,
@@ -94,7 +123,7 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
     const size = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       pos[i * 3] = VOL.minX + r() * (VOL.maxX - VOL.minX);
-      pos[i * 3 + 1] = r() * VOL.top;
+      pos[i * 3 + 1] = spec.hover ? 0.3 + r() * ((spec.ceiling ?? 4) - 0.3) : r() * VOL.top;
       pos[i * 3 + 2] = VOL.minZ + r() * (VOL.maxZ - VOL.minZ);
       speed[i] = spec.fall[0] + r() * (spec.fall[1] - spec.fall[0]);
       phase[i] = r() * Math.PI * 2;
@@ -115,7 +144,8 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
   useFrame(({ clock, camera }, delta) => {
     const mesh = ref.current;
     if (!mesh) return;
-    const w = weight.current;
+    const n = nightLive.value;
+    const w = weight.current * (spec.time === "night" ? n : spec.time === "day" ? 1 - n : 1);
     const mat = spec.material as THREE.MeshBasicMaterial;
     mat.opacity = Math.min(1, w * 1.4);
     mesh.visible = w > 0.005;
@@ -133,7 +163,7 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
         pos[k + 1] += Math.cos(t * 0.5 + ph * 1.3) * 0.25 * dt;
         pos[k + 2] += Math.cos(t * 0.25 + ph) * spec.drift * dt;
         if (pos[k + 1] < 0.3) pos[k + 1] = 0.3;
-        if (pos[k + 1] > 4) pos[k + 1] = 4;
+        if (pos[k + 1] > (spec.ceiling ?? 4)) pos[k + 1] = spec.ceiling ?? 4;
       } else {
         pos[k] += (Math.sin(t * 0.8 + ph) * spec.drift + spec.wind) * dt;
         pos[k + 1] -= speed[i] * dt;
@@ -150,7 +180,12 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
       if (spec.tumble) dummy.rotation.set(t * spec.tumble * 0.5 + ph, t * 0.7 + ph, t * spec.tumble * 0.3);
       // shrink particles that drift close to the camera (avoids huge flakes in close-ups)
       const near = THREE.MathUtils.smoothstep(dummy.position.distanceTo(camera.position), 5, 14);
-      const s = (spec.hover ? size[i] * (0.75 + 0.25 * Math.sin(t * 2 + ph)) : size[i]) * near;
+      const pulse = spec.blink
+        ? Math.max(0, Math.sin(t * 1.6 + ph * 3)) ** 2
+        : spec.hover
+          ? 0.75 + 0.25 * Math.sin(t * 2 + ph)
+          : 1;
+      const s = size[i] * pulse * near;
       dummy.scale.setScalar(s);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -168,15 +203,16 @@ function Particles({ kind, weight }: { kind: Kind; weight: { current: number } }
   );
 }
 
-/** Falling petals, summer pollen, autumn leaves and snowfall, cross-faded by season. */
+/** Falling petals, summer pollen, autumn leaves, snowfall and night fireflies, cross-faded by season and time. */
 export function SeasonParticles() {
-  const weights = useRef<Record<Kind, number>>({ petals: 0, pollen: 0, leaves: 0, snow: 0 });
+  const weights = useRef<Record<Kind, number>>({ petals: 0, pollen: 0, leaves: 0, snow: 0, fireflies: 0 });
   const refs = useMemo(
     () => ({
       petals: { current: 0 },
       pollen: { current: 0 },
       leaves: { current: 0 },
       snow: { current: 0 },
+      fireflies: { current: 0 },
     }),
     [],
   );

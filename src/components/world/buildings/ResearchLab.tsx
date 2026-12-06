@@ -1,3 +1,4 @@
+import { glowGlass } from "../night/nightMaterials";
 import { ARCH } from "@/lib/world/palette";
 import { mat } from "../core/materials";
 import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
@@ -34,8 +35,8 @@ export function ResearchLab() {
       ))}
       <group position={[0, BASE, front]}>
         <Box size={[0.9, 1.2, 0.05]} position={[0, 0.6, 0]} color={TRIM} cast={false} />
-        <Box size={[0.36, 1.1, 0.06]} position={[-0.19, 0.55, 0.02]} material={mat("#bfe0e6", { roughness: 0.1, metalness: 0.2 })} cast={false} />
-        <Box size={[0.36, 1.1, 0.06]} position={[0.19, 0.55, 0.02]} material={mat("#bfe0e6", { roughness: 0.1, metalness: 0.2 })} cast={false} />
+        <Box size={[0.36, 1.1, 0.06]} position={[-0.19, 0.55, 0.02]} material={glowGlass("#bfe0e6", 0.1)} cast={false} />
+        <Box size={[0.36, 1.1, 0.06]} position={[0.19, 0.55, 0.02]} material={glowGlass("#bfe0e6", 0.1)} cast={false} />
         {/* canopy */}
         <Box size={[1.4, 0.07, 0.8]} position={[0, 1.38, 0.38]} color={ARCH.teal} />
         {[-0.6, 0.6].map((x) => (
@@ -62,7 +63,7 @@ export function ResearchLab() {
         <Box size={[1.6, BASE, 2.1]} position={[0, BASE / 2, 0]} color={ARCH.plinth} />
         <Box size={[1.6, 1.45, 2.0]} position={[0, BASE + 0.725, 0]} color={WALL} />
         <Box size={[1.66, 0.12, 2.06]} position={[0, BASE + 1.5, 0]} color={TRIM} />
-        <Box size={[1.3, 0.95, 0.05]} position={[0, BASE + 0.75, 1.02]} material={mat("#a9d0da", { roughness: 0.15, metalness: 0.15 })} cast={false} />
+        <Box size={[1.3, 0.95, 0.05]} position={[0, BASE + 0.75, 1.02]} material={glowGlass()} cast={false} />
         {[-0.33, 0.33].map((x) => (
           <Box key={x} size={[0.04, 0.95, 0.07]} position={[x, BASE + 0.75, 1.03]} color={WALL} cast={false} />
         ))}

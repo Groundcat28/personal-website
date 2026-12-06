@@ -1,5 +1,6 @@
+import { glowGlass } from "../night/nightMaterials";
 import { ARCH } from "@/lib/world/palette";
-import { glass, mat } from "../core/materials";
+import { glass } from "../core/materials";
 import { Ball, Box, Cone, Prism, type V3 } from "../core/primitives";
 import { FlowerBed, Plant } from "../props/Props";
 
@@ -90,8 +91,8 @@ export function Greenhouse() {
         <Box size={[1.0, 1.42, 0.08]} position={[0, 0.71, 0]} color={FRAME} />
         <Box size={[0.38, 1.25, 0.06]} position={[-0.2, 0.64, 0.03]} color={ARCH.sage} />
         <Box size={[0.38, 1.25, 0.06]} position={[0.2, 0.64, 0.03]} color={ARCH.sage} />
-        <Box size={[0.3, 0.55, 0.07]} position={[-0.2, 0.85, 0.04]} material={mat("#cdebea", { roughness: 0.1 })} cast={false} />
-        <Box size={[0.3, 0.55, 0.07]} position={[0.2, 0.85, 0.04]} material={mat("#cdebea", { roughness: 0.1 })} cast={false} />
+        <Box size={[0.3, 0.55, 0.07]} position={[-0.2, 0.85, 0.04]} material={glowGlass("#cdebea", 0.1)} cast={false} />
+        <Box size={[0.3, 0.55, 0.07]} position={[0.2, 0.85, 0.04]} material={glowGlass("#cdebea", 0.1)} cast={false} />
         {/* little pediment over the door */}
         <Cone r={0.72} h={0.38} seg={4} position={[0, 1.6, 0.02]} rotation={[0, Math.PI / 4, 0]} color={FRAME} />
         <Box size={[1.2, 0.08, 0.3]} position={[0, -0.25, 0.25]} color={ARCH.plinth} />

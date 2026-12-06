@@ -1,9 +1,10 @@
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type * as THREE from "three";
 import { ARCH, SPRING } from "@/lib/world/palette";
 import { waterMotion } from "../environment/Water";
 import { lanternGlow } from "../core/materials";
+import { nightMats } from "../night/nightMaterials";
 import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 import { Ball, Box, Cone, Cyl, type V3 } from "../core/primitives";
 
@@ -31,7 +32,7 @@ export function Bench({ position, rotation = 0, scale = 1 }: Placed) {
   );
 }
 
-/** Lamp post with a warm lantern (lights come alive in night mode later). */
+/** Lamp post with a warm lantern; glows and lights the ground at night. */
 export function Lamp({ position, scale = 1 }: Placed) {
   const metal = "#4d5864";
   return (
@@ -42,7 +43,21 @@ export function Lamp({ position, scale = 1 }: Placed) {
       <Box size={[0.15, 0.22, 0.15]} position={[0, 1.66, 0]} material={lanternGlow()} cast={false} />
       <Cone r={0.17} h={0.14} seg={4} position={[0, 1.84, 0]} rotation={[0, Math.PI / 4, 0]} color={metal} />
       <Ball r={0.03} ws={5} hs={4} position={[0, 1.93, 0]} color={metal} />
+      <LampGlow />
     </group>
+  );
+}
+
+/** Night-only halo around the lantern + warm pool of light on the ground. */
+function LampGlow() {
+  const m = useMemo(() => nightMats(), []);
+  return (
+    <>
+      <sprite material={m.halo} position={[0, 1.66, 0]} scale={[1.3, 1.3, 1.3]} renderOrder={5} />
+      <mesh material={m.pool} position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}>
+        <circleGeometry args={[2.1, 24]} />
+      </mesh>
+    </>
   );
 }
 

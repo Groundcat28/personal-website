@@ -1,3 +1,4 @@
+import { glowGlass } from "../night/nightMaterials";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
@@ -76,7 +77,7 @@ export function SkatingRink() {
         <Box size={[1.4, 1.05, 1.0]} position={[0, 0.645, 0]} color="#e7b7a6" />
         <GableRoof span={1.0} length={1.4} height={0.6} overhang={0.2} color={ARCH.roofSlate} wallColor="#e7b7a6" position={[0, 1.17, 0]} />
         <Box size={[0.42, 0.75, 0.05]} position={[-0.3, 0.5, 0.52]} color={ARCH.sage} />
-        <Box size={[0.38, 0.34, 0.05]} position={[0.3, 0.7, 0.52]} material={mat("#a9d0da", { roughness: 0.15 })} />
+        <Box size={[0.38, 0.34, 0.05]} position={[0.3, 0.7, 0.52]} material={glowGlass()} />
         <Box size={[0.08, 0.6, 0.08]} position={[0.5, 1.5, -0.2]} color={ARCH.brick} />
       </group>
       <Lamp position={[-RX - 0.4, 0, -RZ + 0.2]} />

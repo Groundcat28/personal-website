@@ -70,9 +70,39 @@ export interface SeasonPalette {
   lily: string;
   rose: string;
 
-  /** Particle system weights (0..1). */
-  particles: { petals: number; pollen: number; leaves: number; snow: number };
+  /** Particle system weights (0..1). Fireflies only appear at night, pollen only by day. */
+  particles: { petals: number; pollen: number; leaves: number; snow: number; fireflies: number };
+
+  /** Night-time atmosphere for this season (blended in by the day/night toggle). */
+  night: NightLight;
 }
+
+export interface NightLight {
+  sky: string;
+  fog: string;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  ambientColor: string;
+  ambientIntensity: number;
+  /** Moonlight. */
+  moonColor: string;
+  moonIntensity: number;
+  moonOffset: [number, number, number];
+}
+
+const NIGHT: NightLight = {
+  sky: "#1a2540",
+  fog: "#1e2a45",
+  hemiSky: "#40547f",
+  hemiGround: "#1f2828",
+  hemiIntensity: 0.6,
+  ambientColor: "#6474a8",
+  ambientIntensity: 0.32,
+  moonColor: "#bccbff",
+  moonIntensity: 0.6,
+  moonOffset: [-16, 26, 12],
+};
 
 const spring: SeasonPalette = {
   sky: "#dcebef",
@@ -122,7 +152,8 @@ const spring: SeasonPalette = {
   lily: "#7fbb72",
   rose: "#f29bb2",
 
-  particles: { petals: 1, pollen: 0, leaves: 0, snow: 0 },
+  particles: { petals: 1, pollen: 0, leaves: 0, snow: 0, fireflies: 0.6 },
+  night: NIGHT,
 };
 
 const summer: SeasonPalette = {
@@ -173,7 +204,8 @@ const summer: SeasonPalette = {
   lily: "#6fb066",
   rose: "#e8607e",
 
-  particles: { petals: 0, pollen: 1, leaves: 0, snow: 0 },
+  particles: { petals: 0, pollen: 1, leaves: 0, snow: 0, fireflies: 1 },
+  night: { ...NIGHT, hemiGround: "#1c2a24" },
 };
 
 const autumn: SeasonPalette = {
@@ -224,7 +256,8 @@ const autumn: SeasonPalette = {
   lily: "#a8a85a",
   rose: "#a8423e",
 
-  particles: { petals: 0, pollen: 0, leaves: 1, snow: 0 },
+  particles: { petals: 0, pollen: 0, leaves: 1, snow: 0, fireflies: 0.3 },
+  night: { ...NIGHT, sky: "#1d2440", fog: "#222944", hemiGround: "#2b2720", ambientColor: "#76709e" },
 };
 
 const winter: SeasonPalette = {
@@ -275,7 +308,9 @@ const winter: SeasonPalette = {
   lily: "#dcebf1",
   rose: "#f4f6f7",
 
-  particles: { petals: 0, pollen: 0, leaves: 0, snow: 1 },
+  particles: { petals: 0, pollen: 0, leaves: 0, snow: 1, fireflies: 0 },
+  // snow reflects moonlight: brighter, bluer nights
+  night: { ...NIGHT, sky: "#22304d", fog: "#283653", hemiGround: "#5a6a8a", hemiIntensity: 0.75, moonIntensity: 0.8 },
 };
 
 export const SEASON_PALETTES: Record<Season, SeasonPalette> = { spring, summer, autumn, winter };

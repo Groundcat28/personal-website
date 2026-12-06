@@ -2,6 +2,7 @@
 
 import { WorldCanvas } from "../world/WorldCanvas";
 import { BottomNav } from "./BottomNav";
+import { DayNightToggle } from "./DayNightToggle";
 import { useEscapeToClose, useHashSync } from "./hooks";
 import { LocationPanel } from "./LocationPanel";
 import { SeasonSelector } from "./SeasonSelector";
@@ -14,6 +15,7 @@ export function Experience() {
     <>
       <WorldCanvas />
       <SeasonSelector />
+      <DayNightToggle />
       <LocationPanel />
       <BottomNav />
     </>

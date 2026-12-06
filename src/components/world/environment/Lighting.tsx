@@ -1,11 +1,12 @@
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { SEASON_PALETTES, type SeasonPalette } from "@/lib/world/seasons";
+import { nightLive } from "../night/director";
 import { useSeasonBlend } from "../seasons/director";
 import { WORLD_TARGET } from "./CameraRig";
 
-type LightState = {
+interface LightState {
   sky: THREE.Color;
   fog: THREE.Color;
   hemiSky: THREE.Color;
@@ -16,9 +17,12 @@ type LightState = {
   sunColor: THREE.Color;
   sun: number;
   sunPos: THREE.Vector3;
-};
+}
 
-const fromPalette = (p: SeasonPalette): LightState => ({
+const pos = (o: [number, number, number]) =>
+  new THREE.Vector3(WORLD_TARGET[0] + o[0], o[1], WORLD_TARGET[2] + o[2]);
+
+const dayState = (p: SeasonPalette): LightState => ({
   sky: new THREE.Color(p.sky),
   fog: new THREE.Color(p.fog),
   hemiSky: new THREE.Color(p.hemiSky),
@@ -28,23 +32,67 @@ const fromPalette = (p: SeasonPalette): LightState => ({
   ambient: p.ambientIntensity,
   sunColor: new THREE.Color(p.sunColor),
   sun: p.sunIntensity,
-  sunPos: new THREE.Vector3(WORLD_TARGET[0] + p.sunOffset[0], p.sunOffset[1], WORLD_TARGET[2] + p.sunOffset[2]),
+  sunPos: pos(p.sunOffset),
+});
+
+const nightState = ({ night: n }: SeasonPalette): LightState => ({
+  sky: new THREE.Color(n.sky),
+  fog: new THREE.Color(n.fog),
+  hemiSky: new THREE.Color(n.hemiSky),
+  hemiGround: new THREE.Color(n.hemiGround),
+  hemi: n.hemiIntensity,
+  ambientColor: new THREE.Color(n.ambientColor),
+  ambient: n.ambientIntensity,
+  sunColor: new THREE.Color(n.moonColor),
+  sun: n.moonIntensity,
+  sunPos: pos(n.moonOffset),
+});
+
+const clone = (s: LightState): LightState => ({
+  ...s,
+  sky: s.sky.clone(),
+  fog: s.fog.clone(),
+  hemiSky: s.hemiSky.clone(),
+  hemiGround: s.hemiGround.clone(),
+  ambientColor: s.ambientColor.clone(),
+  sunColor: s.sunColor.clone(),
+  sunPos: s.sunPos.clone(),
 });
 
 const lerp = THREE.MathUtils.lerp;
-const INITIAL = fromPalette(SEASON_PALETTES.spring);
+function mix(out: LightState, a: LightState, b: LightState, t: number) {
+  out.sky.lerpColors(a.sky, b.sky, t);
+  out.fog.lerpColors(a.fog, b.fog, t);
+  out.hemiSky.lerpColors(a.hemiSky, b.hemiSky, t);
+  out.hemiGround.lerpColors(a.hemiGround, b.hemiGround, t);
+  out.hemi = lerp(a.hemi, b.hemi, t);
+  out.ambientColor.lerpColors(a.ambientColor, b.ambientColor, t);
+  out.ambient = lerp(a.ambient, b.ambient, t);
+  out.sunColor.lerpColors(a.sunColor, b.sunColor, t);
+  out.sun = lerp(a.sun, b.sun, t);
+  out.sunPos.lerpVectors(a.sunPos, b.sunPos, t);
+  return out;
+}
+
+const INITIAL = dayState(SEASON_PALETTES.spring);
 
 /**
- * Sky, fog and lights. Each season sets the mood — fresh spring light, high
- * warm summer sun, low golden autumn sun, cool blue winter light — and the
- * values glide between seasons together with the landscape.
+ * Sky, fog and lights. Each season defines a day mood and a night mood; the
+ * season blend and the day/night value combine every frame, so all eight
+ * combinations (and every transition between them) are continuous.
  */
 export function Lighting() {
   const get = useThree((s) => s.get);
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const ambient = useRef<THREE.AmbientLight>(null);
-  const initial = INITIAL;
+
+  // current season-blended day & night states
+  const states = useRef({
+    day: dayState(SEASON_PALETTES.spring),
+    night: nightState(SEASON_PALETTES.spring),
+    out: clone(INITIAL),
+  });
 
   useEffect(() => {
     const light = sun.current;
@@ -53,53 +101,46 @@ export function Lighting() {
     light.target.updateMatrixWorld();
   }, []);
 
-  useSeasonBlend<LightState>(
-    () => {
-      const { scene } = get();
-      return {
-        sky: (scene.background as THREE.Color).clone(),
-        fog: (scene.fog as THREE.Fog).color.clone(),
-        hemiSky: hemi.current!.color.clone(),
-        hemiGround: hemi.current!.groundColor.clone(),
-        hemi: hemi.current!.intensity,
-        ambientColor: ambient.current!.color.clone(),
-        ambient: ambient.current!.intensity,
-        sunColor: sun.current!.color.clone(),
-        sun: sun.current!.intensity,
-        sunPos: sun.current!.position.clone(),
-      };
-    },
-    fromPalette,
+  useSeasonBlend<{ day: LightState; night: LightState }>(
+    () => ({ day: clone(states.current.day), night: clone(states.current.night) }),
+    (p) => ({ day: dayState(p), night: nightState(p) }),
     (a, b, t) => {
-      const { scene } = get();
-      if (scene.background instanceof THREE.Color) scene.background.lerpColors(a.sky, b.sky, t);
-      if (scene.fog instanceof THREE.Fog) scene.fog.color.lerpColors(a.fog, b.fog, t);
-      if (hemi.current) {
-        hemi.current.color.lerpColors(a.hemiSky, b.hemiSky, t);
-        hemi.current.groundColor.lerpColors(a.hemiGround, b.hemiGround, t);
-        hemi.current.intensity = lerp(a.hemi, b.hemi, t);
-      }
-      if (ambient.current) {
-        ambient.current.color.lerpColors(a.ambientColor, b.ambientColor, t);
-        ambient.current.intensity = lerp(a.ambient, b.ambient, t);
-      }
-      if (sun.current) {
-        sun.current.color.lerpColors(a.sunColor, b.sunColor, t);
-        sun.current.intensity = lerp(a.sun, b.sun, t);
-        sun.current.position.lerpVectors(a.sunPos, b.sunPos, t);
-      }
+      mix(states.current.day, a.day, b.day, t);
+      mix(states.current.night, a.night, b.night, t);
     },
   );
 
+  useFrame(() => {
+    const s = states.current;
+    const o = mix(s.out, s.day, s.night, nightLive.value);
+    const { scene } = get();
+    if (scene.background instanceof THREE.Color) scene.background.copy(o.sky);
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(o.fog);
+    if (hemi.current) {
+      hemi.current.color.copy(o.hemiSky);
+      hemi.current.groundColor.copy(o.hemiGround);
+      hemi.current.intensity = o.hemi;
+    }
+    if (ambient.current) {
+      ambient.current.color.copy(o.ambientColor);
+      ambient.current.intensity = o.ambient;
+    }
+    if (sun.current) {
+      sun.current.color.copy(o.sunColor);
+      sun.current.intensity = o.sun;
+      sun.current.position.copy(o.sunPos);
+    }
+  });
+
   return (
     <>
-      <hemisphereLight ref={hemi} args={[initial.hemiSky, initial.hemiGround, initial.hemi]} />
-      <ambientLight ref={ambient} intensity={initial.ambient} color={initial.ambientColor} />
+      <hemisphereLight ref={hemi} args={[INITIAL.hemiSky, INITIAL.hemiGround, INITIAL.hemi]} />
+      <ambientLight ref={ambient} intensity={INITIAL.ambient} color={INITIAL.ambientColor} />
       <directionalLight
         ref={sun}
-        position={initial.sunPos}
-        intensity={initial.sun}
-        color={initial.sunColor}
+        position={INITIAL.sunPos}
+        intensity={INITIAL.sun}
+        color={INITIAL.sunColor}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}

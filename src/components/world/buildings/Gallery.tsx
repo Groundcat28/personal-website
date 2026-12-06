@@ -1,5 +1,5 @@
+import { glowGlass } from "../night/nightMaterials";
 import { ARCH } from "@/lib/world/palette";
-import { mat } from "../core/materials";
 import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 import { Ball, Box, Cyl, Prism } from "../core/primitives";
 
@@ -12,7 +12,7 @@ const TOP = BASE + H;
 const WALL = ARCH.peach;
 
 function ArchedWindow({ position, rotation }: { position: [number, number, number]; rotation?: [number, number, number] }) {
-  const g = mat("#a9d0da", { roughness: 0.15, metalness: 0.15 });
+  const g = glowGlass();
   return (
     <group position={position} rotation={rotation}>
       <Box size={[0.5, 0.75, 0.05]} color={ARCH.white} cast={false} />

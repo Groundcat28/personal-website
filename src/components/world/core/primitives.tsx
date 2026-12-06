@@ -1,3 +1,4 @@
+import { glowGlass } from "../night/nightMaterials";
 import type * as THREE from "three";
 import { coneGeo, cylinderGeo, prismGeo, sphereGeo, UNIT_BOX } from "./geometry";
 import { mat } from "./materials";
@@ -195,7 +196,7 @@ export function Window({
   return (
     <group position={position} rotation={rotation}>
       <Box size={[w + 0.1, h + 0.1, 0.05]} color={frame} cast={false} />
-      <Box size={[w, h, 0.06]} position={[0, 0, 0.01]} material={mat(glassColor, { roughness: 0.15, metalness: 0.15 })} cast={false} />
+      <Box size={[w, h, 0.06]} position={[0, 0, 0.01]} material={glowGlass(glassColor)} cast={false} />
       {mullion && (
         <>
           <Box size={[0.04, h, 0.08]} position={[0, 0, 0.02]} color={frame} cast={false} />

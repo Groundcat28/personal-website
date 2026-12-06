@@ -4,7 +4,7 @@ import type { Season } from "./world/seasons";
 
 /**
  * App-wide UI state shared by the 3D scene and the HTML interface.
- * (Day/night state will join this store in Phase 4.)
+ * Season and day/night are independent and combine freely.
  */
 interface WorldState {
   /** Location whose panel is open (camera focused on it), or null for overview. */
@@ -17,6 +17,8 @@ interface WorldState {
   unhover: (id: LocationId) => void;
   season: Season;
   setSeason: (season: Season) => void;
+  night: boolean;
+  setNight: (night: boolean) => void;
 }
 
 export const useWorld = create<WorldState>((set, get) => ({
@@ -29,4 +31,6 @@ export const useWorld = create<WorldState>((set, get) => ({
   },
   season: "spring",
   setSeason: (season) => set({ season }),
+  night: false,
+  setNight: (night) => set({ night }),
 }));

@@ -1,0 +1,33 @@
+"use client";
+
+import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import { useState } from "react";
+import * as THREE from "three";
+import { SPRING } from "@/lib/world/palette";
+import { CameraRig } from "./environment/CameraRig";
+import { Lighting } from "./environment/Lighting";
+import { World } from "./World";
+
+export default function Scene() {
+  const [dpr, setDpr] = useState(1.75);
+  return (
+    <Canvas
+      shadows
+      dpr={[1, dpr]}
+      camera={{ fov: 30, near: 1, far: 300, position: [0, 30, 40] }}
+      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}
+      onCreated={({ gl }) => {
+        gl.toneMappingExposure = 1.0;
+      }}
+    >
+      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.75)} />
+      <AdaptiveDpr pixelated={false} />
+      <color attach="background" args={[SPRING.sky]} />
+      <fog attach="fog" args={[SPRING.fog, 45, 110]} />
+      <CameraRig />
+      <Lighting />
+      <World />
+    </Canvas>
+  );
+}

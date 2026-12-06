@@ -1,4 +1,5 @@
 import { useGLTF } from "@react-three/drei";
+import { asset } from "@/lib/asset";
 import { Component, Suspense, useLayoutEffect, useMemo, type ReactNode } from "react";
 import * as THREE from "three";
 
@@ -19,7 +20,7 @@ export function ModelSlot({ url, fallback, scale = 1 }: { url?: string; fallback
 }
 
 function GLBModel({ url, scale }: { url: string; scale: number }) {
-  const { scene } = useGLTF(url);
+  const { scene } = useGLTF(asset(url));
   const object = useMemo(() => scene.clone(true), [scene]);
   useLayoutEffect(() => {
     object.traverse((o) => {

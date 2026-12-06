@@ -39,8 +39,12 @@ Compress models before adding them, for example with `npx @gltf-transform/cli op
 
 ## Deploy
 
-The site is fully static, so any Next.js host works. The simplest option is Vercel:
+The site is published to GitHub Pages at https://groundcat28.github.io/personal-website/.
+Every push to `main` rebuilds and publishes it through `.github/workflows/deploy.yml`, which takes about two minutes.
+You can watch progress in the repo's **Actions** tab.
 
-1. Push this repository to GitHub.
-2. Import it at vercel.com/new. The framework is detected automatically, so no settings are needed.
-3. Optionally add your domain under Project → Settings → Domains.
+To preview the exact production build locally:
+
+```bash
+PAGES_BASE_PATH=/personal-website npm run build   # writes the static site to out/
+```

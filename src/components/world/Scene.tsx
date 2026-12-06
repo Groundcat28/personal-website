@@ -9,6 +9,9 @@ import { SPRING } from "@/lib/world/palette";
 import { CameraRig } from "./environment/CameraRig";
 import { Lighting } from "./environment/Lighting";
 import { LabelProjector } from "./interaction/LabelProjector";
+import { SeasonDirector } from "./seasons/director";
+import { SeasonParticles } from "./seasons/SeasonParticles";
+import { SeasonalMaterials } from "./seasons/seasonalMaterials";
 import { World } from "./World";
 
 export default function Scene() {
@@ -32,9 +35,13 @@ export default function Scene() {
       <AdaptiveDpr pixelated={false} />
       <color attach="background" args={[SPRING.sky]} />
       <fog attach="fog" args={[SPRING.fog, 45, 110]} />
+      {/* the director must run before anything seasonal in each frame */}
+      <SeasonDirector />
+      <SeasonalMaterials />
       <CameraRig />
       <Lighting />
       <World />
+      <SeasonParticles />
       <LabelProjector />
     </Canvas>
   );

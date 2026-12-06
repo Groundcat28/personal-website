@@ -1,5 +1,6 @@
 import { ARCH } from "@/lib/world/palette";
 import { mat } from "../core/materials";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 import { Ball, Box, Cyl, Window } from "../core/primitives";
 import { Plant } from "../props/Props";
 
@@ -21,6 +22,8 @@ export function ResearchLab() {
       {/* accent band + parapet */}
       <Box size={[W + 0.03, 0.12, D + 0.03]} position={[0, BASE + 1.38, 0]} color={ARCH.teal} />
       <Box size={[W + 0.16, 0.2, D + 0.16]} position={[0, ROOF + 0.06, 0]} color={TRIM} />
+      <Box size={[W + 0.1, 0.1, D + 0.1]} position={[0, ROOF + 0.2, 0]} material={SEASONAL_MATS.snow} cast={false} />
+      <Box size={[1.62, 0.08, 2.02]} position={[W / 2 + 0.8, BASE + 1.6, -0.25]} material={SEASONAL_MATS.snow} cast={false} />
 
       {/* front facade */}
       {[-1.2, -0.4, 0.4, 1.2].map((x) => (

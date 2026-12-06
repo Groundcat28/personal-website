@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { hash2, lerp, smoothstep, valueNoise } from "@/lib/world/noise";
-import { SPRING } from "@/lib/world/palette";
+import { SEASON_PALETTES, SEASONS, type Season, type SeasonPalette } from "@/lib/world/seasons";
 import {
   distToPaths,
   hillMask,
@@ -11,7 +11,7 @@ import {
   terrainHeight,
   WATER_LEVEL,
 } from "@/lib/world/terrain";
-import { mat } from "../core/materials";
+import { seasonLive, useSeasonBlend } from "../seasons/director";
 
 const SEGMENTS = 190;
 /** Grid density bias: < 1 packs vertices toward the centre. */
@@ -20,7 +20,19 @@ const CENTER_DENSITY = 0.42;
 /** Map a uniform grid coordinate u ∈ [-1, 1] to world space, denser at the centre. */
 const warp = (u: number) => (TERRAIN_SIZE / 2) * u * (CENTER_DENSITY + (1 - CENTER_DENSITY) * u * u);
 
-function buildTerrain(palette = SPRING) {
+/** Per-face data computed once; colours for any season are derived from it. */
+interface FaceData {
+  count: number;
+  y: Float32Array;
+  hill: Float32Array;
+  patch: Float32Array;
+  meadow: Float32Array;
+  water: Float32Array;
+  path: Float32Array;
+  shade: Float32Array;
+}
+
+function buildGeometry() {
   const n = SEGMENTS + 1;
   const positions = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) {
@@ -29,10 +41,8 @@ function buildTerrain(palette = SPRING) {
       const edge = i === 0 || j === 0 || i === n - 1 || j === n - 1;
       const ju = edge ? 0 : (hash2(i, j, 7) - 0.5) * 0.55;
       const jv = edge ? 0 : (hash2(i, j, 8) - 0.5) * 0.55;
-      const u = ((i + ju) / SEGMENTS) * 2 - 1;
-      const v = ((j + jv) / SEGMENTS) * 2 - 1;
-      const x = warp(u);
-      const z = warp(v);
+      const x = warp(((i + ju) / SEGMENTS) * 2 - 1);
+      const z = warp(((j + jv) / SEGMENTS) * 2 - 1);
       const k = (j * n + i) * 3;
       positions[k] = x;
       positions[k + 1] = terrainHeight(x, z);
@@ -55,70 +65,129 @@ function buildTerrain(palette = SPRING) {
   geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geo.setIndex(index);
   geo = geo.toNonIndexed() as THREE.BufferGeometry;
-
-  // per-face colours
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const colors = new Float32Array(pos.count * 3);
-  const c = new THREE.Color();
-  const tmp = new THREE.Color();
-  const C = {
-    grassA: new THREE.Color(palette.grassA),
-    grassB: new THREE.Color(palette.grassB),
-    meadow: new THREE.Color(palette.meadow),
-    forest: new THREE.Color(palette.forest),
-    highland: new THREE.Color(palette.highland),
-    sand: new THREE.Color(palette.sand),
-    bed: new THREE.Color(palette.riverbed),
-    path: new THREE.Color(palette.pathDirt),
-  };
-
-  for (let f = 0; f < pos.count; f += 3) {
-    const x = (pos.getX(f) + pos.getX(f + 1) + pos.getX(f + 2)) / 3;
-    const y = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3;
-    const z = (pos.getZ(f) + pos.getZ(f + 1) + pos.getZ(f + 2)) / 3;
-
-    const hm = hillMask(x, z);
-    const patch = valueNoise(x * 0.12, z * 0.12, 77);
-    c.copy(C.grassA).lerp(C.grassB, smoothstep(0.35, 0.75, patch));
-    c.lerp(C.meadow, smoothstep(0.62, 0.9, valueNoise(x * 0.2 + 9, z * 0.2, 78)) * 0.7);
-    c.lerp(C.forest, hm * 0.8);
-    c.lerp(C.highland, smoothstep(6, 12, y) * 0.7);
-
-    const water = Math.max(lakeMask(x, z), riverMask(x, z));
-    if (y < WATER_LEVEL - 0.05) {
-      c.copy(C.bed).lerp(tmp.set("#6fa596"), smoothstep(-0.3, -0.9, y));
-    } else if (water > 0.08 && y < 0.18) {
-      c.lerp(C.sand, 0.85);
-    }
-
-    if (hm < 0.5) {
-      const pd = distToPaths(x, z, 1.4);
-      if (pd < 1.25) c.lerp(C.path, (1 - pd / 1.25) * 0.45);
-    }
-
-    // subtle per-face variation for the faceted look
-    const shade = 1 + (hash2(Math.round(x * 50), Math.round(z * 50), 3) - 0.5) * 0.07;
-    c.multiplyScalar(lerp(shade, 1, 0.2));
-
-    for (let k = 0; k < 3; k++) {
-      colors[(f + k) * 3] = c.r;
-      colors[(f + k) * 3 + 1] = c.g;
-      colors[(f + k) * 3 + 2] = c.b;
-    }
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
-  return geo;
+
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const faces = pos.count / 3;
+  const data: FaceData = {
+    count: faces,
+    y: new Float32Array(faces),
+    hill: new Float32Array(faces),
+    patch: new Float32Array(faces),
+    meadow: new Float32Array(faces),
+    water: new Float32Array(faces),
+    path: new Float32Array(faces),
+    shade: new Float32Array(faces),
+  };
+  for (let f = 0; f < faces; f++) {
+    const v = f * 3;
+    const x = (pos.getX(v) + pos.getX(v + 1) + pos.getX(v + 2)) / 3;
+    const y = (pos.getY(v) + pos.getY(v + 1) + pos.getY(v + 2)) / 3;
+    const z = (pos.getZ(v) + pos.getZ(v + 1) + pos.getZ(v + 2)) / 3;
+    const hm = hillMask(x, z);
+    data.y[f] = y;
+    data.hill[f] = hm;
+    data.patch[f] = valueNoise(x * 0.12, z * 0.12, 77);
+    data.meadow[f] = valueNoise(x * 0.2 + 9, z * 0.2, 78);
+    data.water[f] = Math.max(lakeMask(x, z), riverMask(x, z));
+    data.path[f] = hm < 0.5 ? distToPaths(x, z, 1.4) : 99;
+    data.shade[f] = lerp(1 + (hash2(Math.round(x * 50), Math.round(z * 50), 3) - 0.5) * 0.07, 1, 0.2);
+  }
+  return { geometry: geo, data };
+}
+
+function colorize(d: FaceData, p: SeasonPalette): Float32Array {
+  const out = new Float32Array(d.count * 9);
+  const C = {
+    grassA: new THREE.Color(p.grassA),
+    grassB: new THREE.Color(p.grassB),
+    meadow: new THREE.Color(p.meadow),
+    forest: new THREE.Color(p.forest),
+    highland: new THREE.Color(p.highland),
+    sand: new THREE.Color(p.sand),
+    bed: new THREE.Color(p.riverbed),
+    bedDeep: new THREE.Color(p.riverbedDeep),
+    path: new THREE.Color(p.pathDirt),
+  };
+  const c = new THREE.Color();
+  for (let f = 0; f < d.count; f++) {
+    const y = d.y[f];
+    c.copy(C.grassA).lerp(C.grassB, smoothstep(0.35, 0.75, d.patch[f]));
+    c.lerp(C.meadow, smoothstep(0.62, 0.9, d.meadow[f]) * 0.7);
+    c.lerp(C.forest, d.hill[f] * 0.8);
+    c.lerp(C.highland, smoothstep(6, 12, y) * 0.7);
+    if (y < WATER_LEVEL - 0.05) {
+      c.copy(C.bed).lerp(C.bedDeep, smoothstep(-0.3, -0.9, y));
+    } else if (d.water[f] > 0.08 && y < 0.18) {
+      c.lerp(C.sand, 0.85);
+    }
+    if (d.path[f] < 1.25) c.lerp(C.path, (1 - d.path[f] / 1.25) * p.pathMix);
+    c.multiplyScalar(d.shade[f]);
+    for (let k = 0; k < 3; k++) {
+      const i = (f * 3 + k) * 3;
+      out[i] = c.r;
+      out[i + 1] = c.g;
+      out[i + 2] = c.b;
+    }
+  }
+  return out;
+}
+
+/**
+ * Terrain material: blends between two per-vertex colour sets on the GPU,
+ * so a season change costs one buffer upload, not a per-frame CPU loop.
+ */
+function makeMaterial() {
+  const uniforms = { uSeasonMix: { value: 0 } };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uSeasonMix = uniforms.uSeasonMix;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 colorB;\nuniform float uSeasonMix;")
+      .replace("#include <color_vertex>", "#include <color_vertex>\nvColor.xyz = mix(color.xyz, colorB, uSeasonMix);");
+  };
+  m.customProgramCacheKey = () => "terrain-season-blend";
+  return { material: m, uniforms };
 }
 
 export function Terrain() {
-  const geometry = useMemo(() => buildTerrain(), []);
-  return (
-    <mesh
-      geometry={geometry}
-      material={mat("#ffffff", { vertexColors: true, roughness: 0.95 })}
-      receiveShadow
-    />
+  const { geometry, colors, material, uniforms } = useMemo(() => {
+    const { geometry, data } = buildGeometry();
+    const colors = Object.fromEntries(
+      SEASONS.map((s) => [s.id, colorize(data, SEASON_PALETTES[s.id])]),
+    ) as Record<Season, Float32Array>;
+    const initial = colors[seasonLive.target];
+    geometry.setAttribute("color", new THREE.BufferAttribute(initial.slice(), 3));
+    geometry.setAttribute("colorB", new THREE.BufferAttribute(initial.slice(), 3));
+    return { geometry, colors, ...makeMaterial() };
+  }, []);
+
+  const bSeason = useRef<Season | null>(null);
+  useSeasonBlend<Season>(
+    // capture: bake whatever is on screen into attribute A
+    () => {
+      const a = geometry.attributes.color as THREE.BufferAttribute;
+      const b = geometry.attributes.colorB as THREE.BufferAttribute;
+      const t = uniforms.uSeasonMix.value;
+      const A = a.array as Float32Array;
+      const B = b.array as Float32Array;
+      if (t >= 1) A.set(B);
+      else if (t > 0) for (let i = 0; i < A.length; i++) A[i] += (B[i] - A[i]) * t;
+      a.needsUpdate = true;
+      return bSeason.current ?? seasonLive.target;
+    },
+    (_p, season) => season,
+    (_from, to, t) => {
+      const b = geometry.attributes.colorB as THREE.BufferAttribute;
+      if (bSeason.current !== to) {
+        (b.array as Float32Array).set(colors[to]);
+        bSeason.current = to;
+        b.needsUpdate = true;
+      }
+      uniforms.uSeasonMix.value = t;
+    },
   );
+
+  return <mesh geometry={geometry} material={material} receiveShadow />;
 }

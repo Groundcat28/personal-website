@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import type { LocationId } from "./world/layout";
+import type { Season } from "./world/seasons";
 
 /**
  * App-wide UI state shared by the 3D scene and the HTML interface.
- * (Season and day/night state will join this store in later phases.)
+ * (Day/night state will join this store in Phase 4.)
  */
 interface WorldState {
   /** Location whose panel is open (camera focused on it), or null for overview. */
@@ -14,6 +15,8 @@ interface WorldState {
   setHovered: (id: LocationId | null) => void;
   /** Clear hover only if it still belongs to `id` (avoids races between sources). */
   unhover: (id: LocationId) => void;
+  season: Season;
+  setSeason: (season: Season) => void;
 }
 
 export const useWorld = create<WorldState>((set, get) => ({
@@ -24,4 +27,6 @@ export const useWorld = create<WorldState>((set, get) => ({
   unhover: (id) => {
     if (get().hovered === id) set({ hovered: null });
   },
+  season: "spring",
+  setSeason: (season) => set({ season }),
 }));

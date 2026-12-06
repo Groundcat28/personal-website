@@ -2,7 +2,9 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
 import { ARCH, SPRING } from "@/lib/world/palette";
-import { lanternGlow, mat } from "../core/materials";
+import { waterMotion } from "../environment/Water";
+import { lanternGlow } from "../core/materials";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 import { Ball, Box, Cone, Cyl, type V3 } from "../core/primitives";
 
 type Placed = { position?: V3; rotation?: number; scale?: number };
@@ -16,6 +18,7 @@ export function Bench({ position, rotation = 0, scale = 1 }: Placed) {
       {[-0.08, 0.08].map((z) => (
         <Box key={z} size={[1.1, 0.05, 0.13]} position={[0, 0.36, z]} color={wood} />
       ))}
+      <Box size={[1.12, 0.05, 0.32]} position={[0, 0.405, 0]} material={SEASONAL_MATS.snow} cast={false} />
       <Box size={[1.1, 0.12, 0.04]} position={[0, 0.58, -0.18]} rotation={[-0.15, 0, 0]} color={wood} />
       <Box size={[1.1, 0.1, 0.04]} position={[0, 0.74, -0.2]} rotation={[-0.15, 0, 0]} color={wood} />
       {[-0.46, 0.46].map((x) => (
@@ -118,8 +121,9 @@ export function Boat({ position, rotation = 0 }: Placed) {
   useFrame(({ clock }) => {
     if (!ref.current) return;
     const t = clock.elapsedTime;
-    ref.current.position.y = (position?.[1] ?? 0) + Math.sin(t * 1.2) * 0.03;
-    ref.current.rotation.z = Math.sin(t * 0.9) * 0.04;
+    const amp = waterMotion.amp; // frozen in winter
+    ref.current.position.y = (position?.[1] ?? 0) + Math.sin(t * 1.2) * 0.03 * amp;
+    ref.current.rotation.z = Math.sin(t * 0.9) * 0.04 * amp;
   });
   return (
     <group ref={ref} position={position} rotation={[0, rotation, 0]}>
@@ -145,8 +149,8 @@ export function LilyPads({ y }: { y: number }) {
     <group>
       {PADS.map(([x, z, r, flower], i) => (
         <group key={i} position={[x, y + 0.03, z]} rotation={[0, i * 1.7, 0]}>
-          <Cyl rt={r} h={0.02} seg={7} color="#7fbb72" cast={false} />
-          {flower && <Ball r={0.07} ws={5} hs={3} position={[0.05, 0.05, 0]} color="#f7b8cb" cast={false} />}
+          <Cyl rt={r} h={0.02} seg={7} material={SEASONAL_MATS.lily} cast={false} />
+          {flower && <Ball r={0.07} ws={5} hs={3} position={[0.05, 0.05, 0]} material={SEASONAL_MATS.rose} cast={false} />}
         </group>
       ))}
     </group>
@@ -155,7 +159,7 @@ export function LilyPads({ y }: { y: number }) {
 
 /** Plaza fountain. */
 export function Fountain({ position }: Placed) {
-  const water = mat(SPRING.water, { transparent: true, opacity: 0.85, roughness: 0.1 });
+  const water = SEASONAL_MATS.water;
   return (
     <group position={position}>
       <Cyl rt={1.0} rb={1.08} h={0.36} seg={10} position={[0, 0.18, 0]} color={ARCH.plinth} />
@@ -194,9 +198,11 @@ export function FlowerBed({ position, rotation = 0, size }: Placed & { size: [nu
     <group position={position} rotation={[0, rotation, 0]}>
       <Box size={[w + 0.14, 0.22, d + 0.14]} position={[0, 0.11, 0]} color={ARCH.woodDark} />
       <Box size={[w, 0.06, d]} position={[0, 0.22, 0]} color={ARCH.soil} />
+      {/* winter: a soft snow blanket covers the bed */}
+      <Box size={[w + 0.06, 0.22, d + 0.06]} position={[0, 0.34, 0]} material={SEASONAL_MATS.snow} cast={false} />
       {blooms.map((b, i) => (
         <group key={i} position={[b.x, b.h, b.z]}>
-          <Ball r={0.11} ws={5} hs={3} position={[0, -0.06, 0]} color="#86bd68" cast={false} />
+          <Ball r={0.11} ws={5} hs={3} position={[0, -0.06, 0]} material={SEASONAL_MATS.gardenLeaf} cast={false} />
           <Ball r={0.07} ws={5} hs={3} position={[0, 0.03, 0]} color={b.c} cast={false} />
         </group>
       ))}
@@ -224,15 +230,15 @@ export function RoseArch({ position, rotation = 0 }: Placed) {
       })}
       {roses.map(([x, y], i) => (
         <group key={i} position={[x, y, 0]}>
-          <Ball r={0.14} ws={5} hs={4} color={i % 2 ? "#7fb865" : "#8cc26c"} />
-          <Ball r={0.07} ws={5} hs={3} position={[0.04, 0.06, 0.1]} color={i % 3 ? "#f29bb2" : "#fbd1dc"} cast={false} />
+          <Ball r={0.14} ws={5} hs={4} material={SEASONAL_MATS.gardenLeaf} />
+          <Ball r={0.07} ws={5} hs={3} position={[0.04, 0.06, 0.1]} material={SEASONAL_MATS.rose} cast={false} />
         </group>
       ))}
       {[-span, span].map((x) =>
         [0.35, 0.8].map((y) => (
           <group key={`${x}${y}`} position={[x, y, 0]}>
-            <Ball r={0.12} ws={5} hs={4} color="#86bd68" />
-            <Ball r={0.06} ws={5} hs={3} position={[0, 0.05, 0.09]} color="#f29bb2" cast={false} />
+            <Ball r={0.12} ws={5} hs={4} material={SEASONAL_MATS.gardenLeaf} />
+            <Ball r={0.06} ws={5} hs={3} position={[0, 0.05, 0.09]} material={SEASONAL_MATS.rose} cast={false} />
           </group>
         )),
       )}

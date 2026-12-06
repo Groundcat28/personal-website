@@ -76,3 +76,46 @@ export const REED = (() => {
   ]);
   return g;
 })();
+
+/** Winter silhouette for deciduous trees: leader + angled branches + twigs. */
+export const BARE_BRANCHES = (() => {
+  const parts: THREE.BufferGeometry[] = [];
+  const limb = (len: number, r: number, tilt: number, yaw: number, baseY: number, out = 0) => {
+    const g = new THREE.CylinderGeometry(r * 0.45, r, len, 4).toNonIndexed();
+    g.translate(0, len / 2, 0);
+    g.rotateZ(tilt);
+    g.rotateY(yaw);
+    g.translate(Math.cos(yaw) * out, baseY, -Math.sin(yaw) * out);
+    parts.push(g);
+  };
+  limb(0.9, 0.07, 0, 0, 1.0); // leader
+  const yaws = [0.3, 1.5, 2.6, 3.8, 5.0];
+  yaws.forEach((yaw, i) => {
+    const base = 0.85 + (i % 3) * 0.18;
+    limb(0.85 + (i % 2) * 0.2, 0.05, -0.75 - (i % 2) * 0.2, yaw, base);
+    // a twig near the end of each branch
+    limb(0.38, 0.025, -0.35, yaw + 0.5, base + 0.55, 0.45);
+  });
+  const merged = mergeParts(parts.map((geo) => ({ geo })));
+  return merged;
+})();
+
+/** Snow caps sitting on the upper part of each pine tier. */
+export const PINE_SNOW = (() => {
+  const tiers: [number, number, number][] = [
+    [0.78, 1.1, 1.05],
+    [0.6, 0.95, 1.65],
+    [0.4, 0.85, 2.2],
+  ];
+  return jitter(
+    mergeParts(
+      tiers.map(([r, h, y]) => {
+        const capH = h * 0.55;
+        const apex = y + h / 2;
+        return { geo: new THREE.ConeGeometry(r * 0.6, capH, 6), at: [0, apex - capH / 2 + 0.03, 0] as [number, number, number] };
+      }),
+    ),
+    0.03,
+    16,
+  );
+})();

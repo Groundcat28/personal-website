@@ -1,6 +1,7 @@
 import { ARCH } from "@/lib/world/palette";
 import { Box, Cyl, GableRoof, Window } from "../core/primitives";
 import { Barrel, Crate } from "../props/Props";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 
 /** Timber workshop with a big barn door, chimney and gear sign (THE WORKSHOP). */
 const W = 3.4;
@@ -65,6 +66,7 @@ export function Workshop() {
       <group position={[-W / 2 - 0.55, 0, -0.3]}>
         <Box size={[1.0, 1.15, 1.7]} position={[0, BASE + 0.575, 0]} color="#cfa57c" />
         <Box size={[1.25, 0.08, 1.95]} position={[-0.05, BASE + 1.27, 0]} rotation={[0, 0, 0.28]} color={ARCH.roofSlate} />
+        <Box size={[1.2, 0.07, 1.9]} position={[-0.07, BASE + 1.34, 0]} rotation={[0, 0, 0.28]} material={SEASONAL_MATS.snow} cast={false} />
       </group>
 
       {/* yard */}

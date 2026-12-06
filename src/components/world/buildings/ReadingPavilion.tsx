@@ -1,6 +1,7 @@
 import { ARCH } from "@/lib/world/palette";
 import { Ball, Box, Cone, Cyl } from "../core/primitives";
 import { Bench } from "../props/Props";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 
 /** Octagonal reading pavilion with bookshelves (THE LIBRARY). */
 const R = 1.75;
@@ -52,6 +53,7 @@ export function ReadingPavilion() {
       ))}
       <Cyl rt={R + 0.18} h={0.2} seg={8} position={[0, BASE + COL_H + 0.1, 0]} rotation={[0, Math.PI / 8, 0]} color={ARCH.white} />
       <Cone r={R + 0.55} h={1.35} seg={8} position={[0, BASE + COL_H + 0.87, 0]} rotation={[0, Math.PI / 8, 0]} color={ARCH.roofSlate} />
+      <Cone r={R + 0.5} h={1.33} seg={8} position={[0, BASE + COL_H + 0.93, 0]} rotation={[0, Math.PI / 8, 0]} material={SEASONAL_MATS.snow} cast={false} />
       <Cyl rt={0.12} rb={0.18} h={0.25} seg={8} position={[0, BASE + COL_H + 1.6, 0]} color={ARCH.white} />
       <Ball r={0.1} ws={6} hs={4} position={[0, BASE + COL_H + 1.8, 0]} color={ARCH.lantern} />
 

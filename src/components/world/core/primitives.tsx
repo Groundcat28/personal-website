@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { coneGeo, cylinderGeo, prismGeo, sphereGeo, UNIT_BOX } from "./geometry";
 import { mat } from "./materials";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 
 export type V3 = [number, number, number];
 
@@ -156,6 +157,17 @@ export function GableRoof({
         rotation={[-angle, 0, 0]}
         color={color}
       />
+      {/* winter snow on both slopes (fades in with the season) */}
+      {[1, -1].map((side) => (
+        <Box
+          key={side}
+          size={[length + overhang * 1.2, 0.09, slope - 0.06]}
+          position={[0, height / 2 + ny + Math.cos(angle) * (thickness / 2 + 0.045), side * (half / 2 + nx + Math.sin(angle) * (thickness / 2 + 0.045))]}
+          rotation={[side * angle, 0, 0]}
+          material={SEASONAL_MATS.snow}
+          cast={false}
+        />
+      ))}
       {/* gable infill under the slabs */}
       <Prism w={span} h={height * (span / 2) / half} len={length} rotation={[0, Math.PI / 2, 0]} color={wallColor} />
     </group>

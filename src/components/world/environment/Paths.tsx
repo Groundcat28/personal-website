@@ -2,27 +2,28 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { PLAZA } from "@/lib/world/layout";
 import { mulberry32 } from "@/lib/world/noise";
-import { SPRING } from "@/lib/world/palette";
+import { pickBySeed } from "@/lib/world/seasons";
 import { PATH_POLYLINES, terrainHeight } from "@/lib/world/terrain";
 import { jitter } from "../core/geometry";
-import { Instanced, type InstanceItem } from "../core/Instanced";
+import { SeasonalInstanced, type SeasonalItem, type SeasonLook } from "../seasons/SeasonalInstanced";
 import { mat } from "../core/materials";
 
 const stoneGeo = jitter(new THREE.CylinderGeometry(0.5, 0.55, 0.12, 7).toNonIndexed(), 0.05, 4);
+
+const stoneLook: SeasonLook<SeasonalItem> = (p, it) => ({ color: pickBySeed(p.stone, it.seed) });
 
 /** Instanced flagstones along every path plus a paved plaza. */
 export function Paths() {
   const items = useMemo(() => {
     const rand = mulberry32(2024);
-    const out: InstanceItem[] = [];
-    const color = () => SPRING.stone[Math.floor(rand() * SPRING.stone.length)];
+    const out: SeasonalItem[] = [];
 
     const place = (x: number, z: number, s: number) => {
       out.push({
         position: [x, terrainHeight(x, z) + 0.03, z],
         rotation: [0, rand() * Math.PI, 0],
         scale: [s, 1, s * (0.8 + rand() * 0.3)],
-        color: color(),
+        seed: rand(),
       });
     };
 
@@ -63,5 +64,7 @@ export function Paths() {
     return out;
   }, []);
 
-  return <Instanced geometry={stoneGeo} material={mat("#ffffff", { roughness: 0.9 })} items={items} castShadow={false} />;
+  return (
+    <SeasonalInstanced geometry={stoneGeo} material={mat("#ffffff", { roughness: 0.9 })} items={items} look={stoneLook} castShadow={false} />
+  );
 }

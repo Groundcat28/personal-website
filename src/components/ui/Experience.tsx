@@ -4,6 +4,7 @@ import { WorldCanvas } from "../world/WorldCanvas";
 import { BottomNav } from "./BottomNav";
 import { useEscapeToClose, useHashSync } from "./hooks";
 import { LocationPanel } from "./LocationPanel";
+import { SeasonSelector } from "./SeasonSelector";
 
 /** The whole interactive page: 3D world + interface layered on top. */
 export function Experience() {
@@ -12,6 +13,7 @@ export function Experience() {
   return (
     <>
       <WorldCanvas />
+      <SeasonSelector />
       <LocationPanel />
       <BottomNav />
     </>

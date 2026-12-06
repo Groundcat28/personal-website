@@ -2,10 +2,10 @@
  * Deterministic placement of vegetation and rocks.
  * Hand-picked "feature" trees frame the locations; the rest is procedural,
  * denser on the hills, and always clear of paths, water and buildings.
+ * Items carry a stable `seed`; colours are chosen per season at render time.
  */
 import { LAKE } from "@/lib/world/layout";
 import { mulberry32, smoothstep, valueNoise } from "@/lib/world/noise";
-import { SPRING } from "@/lib/world/palette";
 import {
   hillMask,
   isReserved,
@@ -14,20 +14,18 @@ import {
   terrainHeight,
   WATER_LEVEL,
 } from "@/lib/world/terrain";
-import type { InstanceItem } from "../core/Instanced";
+import type { SeasonalItem } from "../seasons/SeasonalInstanced";
 
 export type TreeKind = "round" | "blossom" | "pine";
 
 export interface Scatter {
-  trunks: InstanceItem[];
-  crowns: Record<TreeKind, InstanceItem[]>;
-  bushes: InstanceItem[];
-  rocks: InstanceItem[];
-  flowers: InstanceItem[];
-  reeds: InstanceItem[];
+  trunks: SeasonalItem[];
+  crowns: Record<TreeKind, SeasonalItem[]>;
+  bushes: SeasonalItem[];
+  rocks: SeasonalItem[];
+  flowers: SeasonalItem[];
+  reeds: SeasonalItem[];
 }
-
-const pick = <T,>(arr: readonly T[], r: number) => arr[Math.floor(r * arr.length) % arr.length];
 
 /** Hand-placed trees that compose the scene (skipped if they'd collide). */
 const FEATURE_TREES: [TreeKind, number, number, number][] = [
@@ -52,7 +50,7 @@ const FEATURE_TREES: [TreeKind, number, number, number][] = [
   ["round", -12.0, -6.4, 1.1],
 ];
 
-export function buildScatter(palette = SPRING): Scatter {
+export function buildScatter(): Scatter {
   const rand = mulberry32(7);
   const out: Scatter = {
     trunks: [],
@@ -65,13 +63,12 @@ export function buildScatter(palette = SPRING): Scatter {
 
   const addTree = (kind: TreeKind, x: number, z: number, s: number) => {
     const y = terrainHeight(x, z) - 0.05;
-    const rot: [number, number, number] = [0, rand() * Math.PI * 2, 0];
+    const rotation: [number, number, number] = [0, rand() * Math.PI * 2, 0];
     const squash = 0.9 + rand() * 0.2;
     const scale: [number, number, number] = [s, s * squash, s];
-    out.trunks.push({ position: [x, y, z], rotation: rot, scale, color: palette.trunk });
-    const colors =
-      kind === "round" ? palette.leaves : kind === "blossom" ? palette.blossom : palette.pine;
-    out.crowns[kind].push({ position: [x, y, z], rotation: rot, scale, color: pick(colors, rand()) });
+    const seed = rand();
+    out.trunks.push({ position: [x, y, z], rotation, scale, seed });
+    out.crowns[kind].push({ position: [x, y, z], rotation, scale, seed });
   };
 
   for (const [kind, x, z, s] of FEATURE_TREES) {
@@ -107,12 +104,11 @@ export function buildScatter(palette = SPRING): Scatter {
 
       if (hm < 0.6 && r < treeChance + 0.08) {
         if (isReserved(x, z, 0.35)) continue;
-        const y = terrainHeight(x, z);
         out.bushes.push({
-          position: [x, y - 0.05, z],
+          position: [x, terrainHeight(x, z) - 0.05, z],
           rotation: [0, rand() * Math.PI, 0],
           scale: 0.7 + rand() * 0.6,
-          color: pick(palette.bush, rand()),
+          seed: rand(),
         });
         continue;
       }
@@ -120,13 +116,12 @@ export function buildScatter(palette = SPRING): Scatter {
       const rockChance = hm > 0.2 ? 0.04 : 0.015;
       if (r > 1 - rockChance) {
         if (isReserved(x, z, 0.3)) continue;
-        const y = terrainHeight(x, z);
         const s = hm > 0.2 ? 0.8 + rand() * 1.4 : 0.4 + rand() * 0.6;
         out.rocks.push({
-          position: [x, y - 0.08 * s, z],
+          position: [x, terrainHeight(x, z) - 0.08 * s, z],
           rotation: [rand() * 0.3, rand() * Math.PI * 2, rand() * 0.3],
           scale: s,
-          color: pick(palette.rock, rand()),
+          seed: rand(),
         });
       }
     }
@@ -150,14 +145,14 @@ export function buildScatter(palette = SPRING): Scatter {
         position: [x, y - 0.05, z],
         rotation: [0, rand() * Math.PI * 2, 0],
         scale: 0.35 + rand() * 0.4,
-        color: pick(palette.rock, rand()),
+        seed: rand(),
       });
     } else if (rand() < 0.5 && Math.sin(a * 3) > -0.2) {
       out.reeds.push({
         position: [x, Math.max(y, WATER_LEVEL) - 0.05, z],
         rotation: [0, rand() * Math.PI, 0],
         scale: 0.8 + rand() * 0.6,
-        color: rand() < 0.5 ? "#7fae62" : "#8dbb6c",
+        seed: rand(),
       });
     }
   }
@@ -172,11 +167,11 @@ export function buildScatter(palette = SPRING): Scatter {
       position: [x, Math.max(y, WATER_LEVEL) - 0.05, z],
       rotation: [0, rand() * Math.PI, 0],
       scale: 0.7 + rand() * 0.5,
-      color: "#86b567",
+      seed: Math.abs(Math.sin(x * 12.9898 + z * 78.233)) % 1, // no extra rand(): keeps placements stable
     });
   }
 
-  // meadow wildflowers in drifts
+  // meadow wildflowers in drifts (drifts share a colour)
   for (let i = 0; i < 2600; i++) {
     const x = -24 + rand() * 46;
     const z = -18 + rand() * 34;
@@ -187,7 +182,7 @@ export function buildScatter(palette = SPRING): Scatter {
       position: [x, terrainHeight(x, z) + 0.06, z],
       rotation: [0, rand() * Math.PI, 0],
       scale: 0.8 + rand() * 0.6,
-      color: pick(palette.flowers, drift * 7 + rand() * 0.6),
+      seed: (drift * 7 + rand() * 0.6) % 1,
     });
   }
 

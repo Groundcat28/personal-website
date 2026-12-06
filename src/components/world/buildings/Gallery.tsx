@@ -1,5 +1,6 @@
 import { ARCH } from "@/lib/world/palette";
 import { mat } from "../core/materials";
+import { SEASONAL_MATS } from "../seasons/seasonalMaterials";
 import { Ball, Box, Cyl, Prism } from "../core/primitives";
 
 /** Little classical gallery with a portico and easels outside (THE GALLERY). */
@@ -52,6 +53,7 @@ export function Gallery() {
       {/* cornice + gable roof running front-to-back so the pediment faces the visitor */}
       <Box size={[W + 0.25, 0.14, D + 1.15]} position={[0, TOP + 0.07, 0.4]} color={ARCH.white} />
       <Prism w={W + 0.25} h={0.75} len={D + 1.15} position={[0, TOP + 0.14, 0.4]} color={ARCH.roofRose} />
+      <Prism w={W + 0.33} h={0.8} len={D + 1.05} position={[0, TOP + 0.13, 0.4]} material={SEASONAL_MATS.snow} cast={false} />
       <Prism w={W - 0.1} h={0.62} len={0.06} position={[0, TOP + 0.18, D / 2 + 0.99]} color={ARCH.white} />
 
       {/* portico */}
